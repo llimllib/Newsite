@@ -67,6 +67,12 @@ beta.billmill.org, billmill.org {
 		@meta_ai header User-Agent *meta-externalagent*
 		respond @meta_ai 403
 
+		# a second scraper (Nov 27 2026 on), Mac Chrome/145 through a proxy
+		# pool. It sends Sec-CH-UA-Platform unquoted, which no real browser
+		# does: Chrome sends "macOS" in quotes, Safari doesn't send it
+		@fake_mac header Sec-Ch-Ua-Platform "Mac OS X"
+		respond @fake_mac 403
+
 		uri strip_prefix /nba
 
 		# Root path gets index.html (handles both empty path and /)
