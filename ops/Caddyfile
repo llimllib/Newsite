@@ -166,6 +166,27 @@ comicsofdoom.billmill.org {
 	}
 }
 
+# proxy requests to kids.billmill.org to the kids' practice apps on my CDN.
+# Source: personal_code/misc/kids, uploaded with its sync.sh
+kids.billmill.org {
+	# the CDN won't serve index.html at /, so treat it specially
+	rewrite / /static/kids/index.html
+
+	# otherwise, just prepend the bucket path and return the file
+	rewrite * /static/kids{path}
+
+	reverse_proxy https://cdn.billmill.org {
+		header_up Host {upstream_hostport}
+	}
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 10MB
+			roll_keep 250
+			roll_keep_for 90d
+		}
+	}
+}
+
 # proxy pretest.page to the silly site I set up for Sam
 # * https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers
 pretest.page {
@@ -210,6 +231,29 @@ immich.billmill.org {
 
 	log {
 		output file /var/log/caddy/immich-access.log {
+			roll_size 10MB
+			roll_keep 250
+			roll_keep_for 90d
+		}
+	}
+}
+
+# hyzer.cloud, a disc golf flight chart. Source: ~/code/hyzer.cloud, whose
+# deploy workflow syncs static/ to the hyzer-cloud Space in nyc3. There's no
+# CDN on the Space, so this proxies to its origin. The Space doesn't compress,
+# and discs.json is 600KB, hence encode
+hyzer.cloud {
+	encode zstd gzip
+
+	# the Space won't serve index.html at /, so treat it specially
+	rewrite / /index.html
+
+	reverse_proxy https://hyzer-cloud.nyc3.digitaloceanspaces.com {
+		header_up Host {upstream_hostport}
+	}
+
+	log {
+		output file /var/log/caddy/access.log {
 			roll_size 10MB
 			roll_keep 250
 			roll_keep_for 90d
