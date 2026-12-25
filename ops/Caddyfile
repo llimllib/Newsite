@@ -7,7 +7,28 @@
 # sure your domain's A/AAAA DNS records are properly pointed to
 # this machine's public IP, then replace the line below with your
 # domain name.
+
+# Run abort before everything else (redir, rewrite, handle...), so a probe is
+# dropped even under a proxied path like /nba/, and matchers see the original
+# path rather than a CDN-rewritten one. log_skip has to come before abort or
+# the dropped requests still get logged
+{
+	order abort first
+	order log_skip before abort
+}
+
+# Drop vulnerability scanners' probes (.env, .git, wordpress, php...) without
+# a response or a log line, before they reach a proxied upstream. None of these
+# sites serve any of it. Path matching is case-insensitive. Leaves /.well-known
+# alone
+(block_probes) {
+	@probe path /.env* /.git /.git/* /.aws/* /.ssh/* /.svn/* /.hg/* /.vscode/* /.idea/* *.DS_Store */.env* */.git/* *.php /wp-* /wordpress/* /cgi-bin/* /phpmyadmin* /xmlrpc*
+	log_skip @probe
+	abort @probe
+}
+
 beta.billmill.org, billmill.org {
+	import block_probes
 	# file_server doesn't compress, and encode skips responses that are
 	# already compressed (e.g. from the proxied CDNs below)
 	encode zstd gzip
@@ -119,6 +140,7 @@ beta.billmill.org, billmill.org {
 # To make this a localhost subdomain work in Safari, I had to add
 # `127.0.0.1 journal.localhost` to /etc/hosts
 journal.beta.billmill.org, journal.billmill.org {
+	import block_probes
 	reverse_proxy {$JOURNAL:127.0.0.1:11111}
 	log {
 		output file /var/log/caddy/access.log {
@@ -132,6 +154,8 @@ journal.beta.billmill.org, journal.billmill.org {
 # proxy requests to notes.billmill.org to my CDN
 # * https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers
 notes.billmill.org {
+	import block_probes
+
 	# the CDN won't serve index.html at /, so treat it specially
 	rewrite / /obsidian_html/index.html
 
@@ -152,6 +176,8 @@ notes.billmill.org {
 
 # proxy requests to comicsofdoom.billmill.org to my CDN
 comicsofdoom.billmill.org {
+	import block_probes
+
 	# the CDN won't serve index.html at /, so treat it specially
 	rewrite / /comics_of_doom/index.html
 
@@ -173,6 +199,8 @@ comicsofdoom.billmill.org {
 # proxy requests to kids.billmill.org to the kids' practice apps on my CDN.
 # Source: personal_code/misc/kids, uploaded with its sync.sh
 kids.billmill.org {
+	import block_probes
+
 	# the CDN won't serve index.html at /, so treat it specially
 	rewrite / /static/kids/index.html
 
@@ -194,6 +222,8 @@ kids.billmill.org {
 # proxy pretest.page to the silly site I set up for Sam
 # * https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#headers
 pretest.page {
+	import block_probes
+
 	# the CDN won't serve index.html at /, so treat it specially
 	rewrite / /pretest.page/index.html
 
@@ -214,6 +244,8 @@ pretest.page {
 
 # goatcounter server on my local box
 goatcounter.billmill.org {
+	import block_probes
+
 	handle {
 		reverse_proxy qfwfq:8080
 	}
@@ -229,6 +261,8 @@ goatcounter.billmill.org {
 
 # immich server on my local box
 immich.billmill.org {
+	import block_probes
+
 	handle {
 		reverse_proxy qfwfq:2283
 	}
@@ -247,6 +281,7 @@ immich.billmill.org {
 # CDN on the Space, so this proxies to its origin. The Space doesn't compress,
 # and discs.json is 600KB, hence encode
 hyzer.cloud {
+	import block_probes
 	encode zstd gzip
 
 	# the Space won't serve index.html at /, so treat it specially
@@ -276,6 +311,8 @@ hyzer.cloud {
 #
 # if we do actually get static assets
 btree.space {
+	import block_probes
+
 	rewrite / /index.html
 
 	reverse_proxy https://cdn.btree.space {
