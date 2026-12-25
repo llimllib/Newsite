@@ -8,6 +8,10 @@
 # this machine's public IP, then replace the line below with your
 # domain name.
 beta.billmill.org, billmill.org {
+	# file_server doesn't compress, and encode skips responses that are
+	# already compressed (e.g. from the proxied CDNs below)
+	encode zstd gzip
+
 	root * /var/www/html/
 	file_server
 
