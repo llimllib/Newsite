@@ -242,40 +242,6 @@ pretest.page {
 	}
 }
 
-# goatcounter server on my local box
-goatcounter.billmill.org {
-	import block_probes
-
-	handle {
-		reverse_proxy qfwfq:8080
-	}
-
-	log {
-		output file /var/log/caddy/goatcounter-access.log {
-			roll_size 10MB
-			roll_keep 250
-			roll_keep_for 90d
-		}
-	}
-}
-
-# immich server on my local box
-immich.billmill.org {
-	import block_probes
-
-	handle {
-		reverse_proxy qfwfq:2283
-	}
-
-	log {
-		output file /var/log/caddy/immich-access.log {
-			roll_size 10MB
-			roll_keep 250
-			roll_keep_for 90d
-		}
-	}
-}
-
 # hyzer.cloud, a disc golf flight chart. Source: ~/code/hyzer.cloud, whose
 # deploy workflow syncs static/ to the hyzer-cloud Space in nyc3. There's no
 # CDN on the Space, so this proxies to its origin. The Space doesn't compress,
